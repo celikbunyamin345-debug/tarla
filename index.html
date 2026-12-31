@@ -76,7 +76,7 @@ function netAlan(){if(kIz!==S.iz){kare=new Set();kIz=S.iz;kN=0}
 function ciz(){
  const W=c.width=c.clientWidth,H=c.height=c.clientHeight;const R=halkalar();if(!P&&!R.length)return;
  let M=P&&P.p,z=olcek;
- if(!M||(R.length&&(tum||uzaklik(M,R)>300))){const t=R.flat(),xs=t.map(q=>q[0]),ys=t.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c0=Math.min(...ys),d=Math.max(...ys);M=[(a+b)/2,(c0+d)/2];z=.9*Math.min(W/(b-a),H/(d-c0))}
+ if(!M||(R.length&&tum)){const t=R.flat(),xs=t.map(q=>q[0]),ys=t.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c0=Math.min(...ys),d=Math.max(...ys);M=[(a+b)/2,(c0+d)/2];z=.9*Math.min(W/(b-a),H/(d-c0))}
  T={M,z,W,H};
  const X=p=>W/2+(p[0]-M[0])*z,Y=p=>H/2-(p[1]-M[1])*z;
  g.lineWidth=1;g.strokeStyle='rgba(255,145,0,.45)';g.fillStyle='#c5cae9';g.font='11px system-ui';g.textAlign='center';
@@ -97,14 +97,17 @@ function ciz(){
   g.restore()}
  if(S.kose&&R.length){const q=xy(S.kose[1],S.kose[0]);g.fillStyle='#fff';g.beginPath();g.arc(X(q),Y(q),8,0,7);g.fill()}
  if(yeni.length){g.fillStyle=g.strokeStyle='#ff9100';g.lineWidth=2;g.beginPath();yeni.forEach((v,i)=>{const q=xy(v[1],v[0]);g[i?'lineTo':'moveTo'](X(q),Y(q))});g.stroke();for(const v of yeni){const q=xy(v[1],v[0]);g.fillRect(X(q)-5,Y(q)-5,10,10)}}
- if(!P)return;g.fillStyle='#d32f2f';g.beginPath();
- const f=h||[0,1],cx=X(P.p),cy=Y(P.p);
- g.moveTo(cx+f[0]*16,cy-f[1]*16);g.lineTo(cx-f[0]*10-f[1]*10,cy+f[1]*10-f[0]*10);g.lineTo(cx-f[0]*10+f[1]*10,cy+f[1]*10+f[0]*10);g.fill();
+ if(!P)return;
+ // konum: beyaz halkalı kırmızı daire + yön oku; ekran dışındaysa kenarda durur
+ const f=h||[0,1],gx=X(P.p),gy=Y(P.p),cx=Math.max(20,Math.min(W-20,gx)),cy=Math.max(20,Math.min(H-20,gy));
+ g.fillStyle='#ff1744';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(cx,cy,14,0,7);g.fill();g.stroke();
+ if(h){g.fillStyle='#fff';g.beginPath();g.moveTo(cx+f[0]*11,cy-f[1]*11);g.lineTo(cx-f[0]*6-f[1]*7,cy+f[1]*6-f[0]*7);g.lineTo(cx-f[0]*6+f[1]*7,cy+f[1]*6+f[0]*7);g.fill()}
+ g.fillStyle='#fff';g.font='bold 14px system-ui';g.textAlign='center';g.fillText(cx!=gx||cy!=gy?'SİZ (ekran dışı)':'SİZ',Math.max(55,Math.min(W-55,cx)),cy<H-40?cy+32:cy-22);
 }
 if(navigator.geolocation)navigator.geolocation.watchPosition(r=>{
  const k=r.coords;ll=[k.latitude,k.longitude];if(topla&&k.accuracy<15)topla.push(ll);const q=xy(...ll),p=[q[0]+of[0],q[1]+of[1]];
  P={p,acc:k.accuracy,hiz:k.speed||0};
- if(!son)son=p;
+ if(!son){son=p;setTimeout(()=>{gorunum();ciz()},0)}
  if(k.accuracy<15){if(!yolSon)yolSon=p;const u=Math.hypot(p[0]-yolSon[0],p[1]-yolSon[1]);
   if(u>3&&!(k.speed!=null&&k.speed<.3)){if(u<60){S.yol=(S.yol||0)+u;kaydet()}yolSon=p}}
  const dx=p[0]-son[0],dy=p[1]-son[1],m=Math.hypot(dx,dy);
@@ -127,12 +130,13 @@ function hatKur(){const R=halkalar();if(!R.length)return;const K=[];for(const r 
  const{a,b,n,s}=E[S.kn%E.length];S.s=s;const o=s*S.w/2;
  S.A=[a[0]+n[0]*o,a[1]+n[1]*o];S.B=[b[0]+n[0]*o,b[1]+n[1]*o];kaydet();goster()}
 $('liste').innerHTML=Object.keys(D).map(n=>'<option value="'+n+'">').join('');
+function gorunum(){if(!P||!S.no)return;tum=uzaklik(P.p,halkalar())>300;$('tum').textContent=tum?'Takip et':'Tüm parsel'}
 function sec(L){const yok=L.find(v=>!D[v]);
  if(!L.length||yok){$('bilgi').textContent=(yok||'Parsel')+' dosyada yok';return}
  const n=[...L].sort().join('+'),ilk=D[L[0]][0][0];
  S.k=S.k||{};if(S.no)S.k[S.is+'|'+S.no]={o:S.o,iz:S.iz,alan:S.alan,yol:S.yol};
  const e=S.k[S.is+'|'+n];S.no=n;S.kn=0;S.kose=null;S.o=e?e.o:[ilk[1],ilk[0]];S.iz=e?e.iz:[];S.alan=e?e.alan:0;S.yol=e?e.yol:0;yolSon=null;
- of=[0,0];son=h=onceki=null;if(P&&ll){P.p=xy(...ll)}$('no').value=L[0];$('no2').value=L[1]||'';hatKur()}
+ of=[0,0];son=h=onceki=null;if(P&&ll){P.p=xy(...ll)}$('no').value=L[0];$('no2').value=L[1]||'';gorunum();hatKur()}
 $('getir').onclick=()=>sec([...new Set([$('no').value,$('no2').value].map(v=>v.replace(/\s/g,'')).filter(v=>v))]);
 $('tum').onclick=e=>{tum=!tum;e.target.textContent=tum?'Takip et':'Tüm parsel';ciz()};
 c.onclick=e=>{if(!T)return;const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let en=null,m=30;
